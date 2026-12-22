@@ -40,11 +40,13 @@ export default function AuthScreen({ onLogin, onRegister }: AuthScreenProps) {
       .catch(() => {});
   }, []);
 
-  const titleText = brandName ? `${brandName} Portfolio Management` : 'Portfolio Management';
+  const pageTitle = brandName
+    ? `${brandName} — Portfolio Management System`
+    : 'Portfolio Management System';
 
   useEffect(() => {
-    document.title = titleText;
-  }, [titleText]);
+    document.title = pageTitle;
+  }, [pageTitle]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,8 +70,19 @@ export default function AuthScreen({ onLogin, onRegister }: AuthScreenProps) {
           <div className="w-12 h-12 rounded-2xl bg-cyan-400/15 border border-cyan-400/30 text-cyan-300 flex items-center justify-center mx-auto mb-3 shadow-lg">
             <FiBriefcase size={24} />
           </div>
-          <h1 className="text-2xl font-extrabold text-white tracking-tight">{titleText}</h1>
-          <p className="text-xs text-blue-200/80 mt-1">
+          {brandName ? (
+            <>
+              <h1 className="text-2xl font-extrabold text-white tracking-tight">{brandName}</h1>
+              <p className="text-sm font-semibold text-cyan-300 mt-0.5">
+                Portfolio Management System
+              </p>
+            </>
+          ) : (
+            <h1 className="text-2xl font-extrabold text-white tracking-tight">
+              Portfolio Management System
+            </h1>
+          )}
+          <p className="text-xs text-blue-200/80 mt-1.5">
             Multi-Currency Wealth Platform · NGX, US, UK &amp; Global Live Markets
           </p>
         </div>

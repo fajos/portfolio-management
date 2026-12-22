@@ -72,15 +72,15 @@ export default function PortfolioDashboard() {
     user?.brandName ||
     process.env.NEXT_PUBLIC_DEFAULT_BRAND ||
     '';
-  const appHeading = displayBrandName
-    ? `${displayBrandName} Portfolio Management`
-    : 'Portfolio Management';
+  const pageTitle = displayBrandName
+    ? `${displayBrandName} — Portfolio Management System`
+    : 'Portfolio Management System';
 
   useEffect(() => {
     if (user) {
-      document.title = appHeading;
+      document.title = pageTitle;
     }
-  }, [user, appHeading]);
+  }, [user, pageTitle]);
 
   if (isLoading) {
     return (
@@ -192,23 +192,20 @@ export default function PortfolioDashboard() {
               <FiBriefcase size={18} />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
+              {displayBrandName ? (
+                <>
+                  <h1 className="text-base sm:text-lg font-extrabold text-slate-900 leading-tight truncate">
+                    {displayBrandName}
+                  </h1>
+                  <p className="text-[11px] font-semibold text-slate-500 leading-tight truncate">
+                    Portfolio Management System
+                  </p>
+                </>
+              ) : (
                 <h1 className="text-base sm:text-lg font-extrabold text-slate-900 leading-tight truncate">
-                  {appHeading}
+                  Portfolio Management System
                 </h1>
-                <span
-                  className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                    isManager
-                      ? 'bg-indigo-100 text-indigo-700'
-                      : 'bg-emerald-100 text-emerald-700'
-                  }`}
-                >
-                  {user.role}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 hidden sm:block truncate">
-                {user.name} · {user.email}
-              </p>
+              )}
             </div>
           </div>
 
@@ -281,15 +278,35 @@ export default function PortfolioDashboard() {
               </>
             )}
 
-            {/* Sign Out */}
-            <button
-              onClick={logout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors text-xs font-semibold"
-              title={`Sign out (${user.email})`}
-            >
-              <FiLogOut size={13} />
-              <span className="hidden md:inline">Sign Out</span>
-            </button>
+            {/* Signed-in User & Sign Out */}
+            <div className="flex items-center gap-2 pl-2 ml-0.5 border-l border-slate-200">
+              <div className="hidden xl:flex flex-col items-end leading-tight max-w-[170px]">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-slate-800 truncate">{user.name}</span>
+                  <span
+                    className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full shrink-0 ${
+                      isManager
+                        ? 'bg-indigo-100 text-indigo-700'
+                        : 'bg-emerald-100 text-emerald-700'
+                    }`}
+                  >
+                    {user.role}
+                  </span>
+                </div>
+                <span className="text-[10px] text-slate-400 truncate max-w-full">
+                  {user.email}
+                </span>
+              </div>
+
+              <button
+                onClick={logout}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors text-xs font-semibold"
+                title={`${user.name} (${user.email}) — Sign out`}
+              >
+                <FiLogOut size={13} />
+                <span className="hidden md:inline">Sign Out</span>
+              </button>
+            </div>
           </div>
         </div>
       </header>

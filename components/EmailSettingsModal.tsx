@@ -187,8 +187,8 @@ export default function EmailSettingsModal({
                   Displays as{' '}
                   <strong className="text-slate-600">
                     {brandName.trim()
-                      ? `${brandName.trim()} Portfolio Management`
-                      : 'Portfolio Management'}
+                      ? `${brandName.trim()} / Portfolio Management System`
+                      : 'Portfolio Management System'}
                   </strong>{' '}
                   for you and your clients.
                 </p>
