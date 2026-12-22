@@ -345,6 +345,26 @@ export const usePortfolio = () => {
     }
   };
 
+  const updateGlobalStockTargets = async (
+    symbol: string,
+    buyTargetPrice: number | null,
+    sellTargetPrice: number | null,
+    rearm = false
+  ): Promise<{ updatedCount: number; error?: string }> => {
+    setActionError(null);
+    const res = await fetch('/api/portfolios/targets', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ symbol, buyTargetPrice, sellTargetPrice, rearm }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      return { updatedCount: 0, error: data.error || 'Failed to update targets' };
+    }
+    applyPortfolios(data.portfolios || [], activeId);
+    return { updatedCount: data.updatedCount || 0 };
+  };
+
   const removeStock = async (symbol: string) => {
     if (!activeId) return;
     setActionError(null);
@@ -375,6 +395,7 @@ export const usePortfolio = () => {
     setCurrency,
     addStock,
     updateStockTargets,
+    updateGlobalStockTargets,
     removeStock,
     refreshPrices,
     checkAlertsNow,

@@ -14,6 +14,7 @@ import AddStockForm from './AddStockForm';
 import StockList from './StockList';
 import ClientSelector from './ClientSelector';
 import EmailSettingsModal from './EmailSettingsModal';
+import GlobalTargetsModal from './GlobalTargetsModal';
 import {
   FiDollarSign,
   FiBarChart2,
@@ -27,6 +28,7 @@ import {
   FiLogOut,
   FiBell,
   FiMail,
+  FiTarget,
 } from 'react-icons/fi';
 
 const FX_TICKER_CODES = ['USD', 'NGN', 'GBP', 'EUR', 'CAD', 'AUD', 'CHF', 'JPY', 'ZAR', 'GHS', 'KES'];
@@ -49,6 +51,7 @@ export default function PortfolioDashboard() {
     setCurrency,
     addStock,
     updateStockTargets,
+    updateGlobalStockTargets,
     removeStock,
     refreshPrices,
     checkAlertsNow,
@@ -61,6 +64,7 @@ export default function PortfolioDashboard() {
 
   const [fxMode, setFxMode] = useState<'active' | 'usd'>('active');
   const [isEmailSettingsOpen, setIsEmailSettingsOpen] = useState(false);
+  const [isGlobalTargetsOpen, setIsGlobalTargetsOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -138,6 +142,15 @@ export default function PortfolioDashboard() {
   const exposureEntries = Object.entries(exposureByCurrency).sort(
     (a, b) => b[1].display - a[1].display
   );
+
+  // Count how many managed clients hold each stock symbol
+  const holderCountBySymbol: Record<string, number> = {};
+  for (const p of portfolios) {
+    for (const s of p.stocks) {
+      const sym = s.symbol.toUpperCase();
+      holderCountBySymbol[sym] = (holderCountBySymbol[sym] || 0) + 1;
+    }
+  }
 
   // Build prominent FX rate pairs
   const fxPairs =
@@ -228,17 +241,28 @@ export default function PortfolioDashboard() {
               <span className="hidden sm:inline">{isRefreshing ? 'Syncing...' : 'Refresh'}</span>
             </button>
 
-            {/* Manager Email Settings Button */}
+            {/* Manager All-Client Targets & Email Settings Buttons */}
             {isManager && (
-              <button
-                type="button"
-                onClick={() => setIsEmailSettingsOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/70 rounded-lg transition-colors text-xs font-semibold"
-                title="Organization Email Settings"
-              >
-                <FiMail size={13} />
-                <span className="hidden md:inline">Email Settings</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setIsGlobalTargetsOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 rounded-lg transition-colors text-xs font-semibold"
+                  title="Set stock target prices across all managed clients"
+                >
+                  <FiTarget size={13} />
+                  <span className="hidden lg:inline">All-Client Targets</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsEmailSettingsOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/70 rounded-lg transition-colors text-xs font-semibold"
+                  title="Organization Email Settings"
+                >
+                  <FiMail size={13} />
+                  <span className="hidden md:inline">Email Settings</span>
+                </button>
+              </>
             )}
 
             {/* Sign Out */}
@@ -464,6 +488,8 @@ export default function PortfolioDashboard() {
                   stocks={activePortfolio.stocks}
                   onRemove={removeStock}
                   onUpdateTargets={updateStockTargets}
+                  onUpdateGlobalTargets={updateGlobalStockTargets}
+                  holderCountBySymbol={holderCountBySymbol}
                   displayCurrency={activeCurrency}
                   rates={rates}
                   readOnly={!isManager}
@@ -610,11 +636,19 @@ export default function PortfolioDashboard() {
       </div>
 
       {isManager && (
-        <EmailSettingsModal
-          isOpen={isEmailSettingsOpen}
-          onClose={() => setIsEmailSettingsOpen(false)}
-          managerEmail={user.email}
-        />
+        <>
+          <GlobalTargetsModal
+            isOpen={isGlobalTargetsOpen}
+            onClose={() => setIsGlobalTargetsOpen(false)}
+            portfolios={portfolios}
+            onApplyGlobalTargets={updateGlobalStockTargets}
+          />
+          <EmailSettingsModal
+            isOpen={isEmailSettingsOpen}
+            onClose={() => setIsEmailSettingsOpen(false)}
+            managerEmail={user.email}
+          />
+        </>
       )}
     </div>
   );

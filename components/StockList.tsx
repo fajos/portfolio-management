@@ -23,6 +23,13 @@ interface StockListProps {
     sellTargetPrice: number | null,
     rearm?: boolean
   ) => Promise<void> | void;
+  onUpdateGlobalTargets?: (
+    symbol: string,
+    buyTargetPrice: number | null,
+    sellTargetPrice: number | null,
+    rearm?: boolean
+  ) => Promise<{ updatedCount: number; error?: string }>;
+  holderCountBySymbol?: Record<string, number>;
   displayCurrency: string;
   rates: ExchangeRates;
   readOnly?: boolean;
@@ -32,6 +39,8 @@ export default function StockList({
   stocks,
   onRemove,
   onUpdateTargets,
+  onUpdateGlobalTargets,
+  holderCountBySymbol = {},
   displayCurrency,
   rates,
   readOnly = false,
@@ -39,26 +48,29 @@ export default function StockList({
   const [editingSymbol, setEditingSymbol] = useState<string | null>(null);
   const [buyInput, setBuyInput] = useState('');
   const [sellInput, setSellInput] = useState('');
+  const [applyToAll, setApplyToAll] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const openEditor = (stock: Stock) => {
     setEditingSymbol(stock.symbol);
     setBuyInput(stock.buyTargetPrice ? String(stock.buyTargetPrice) : '');
     setSellInput(stock.sellTargetPrice ? String(stock.sellTargetPrice) : '');
+    setApplyToAll(false);
   };
 
   const handleSaveTargets = async (symbol: string, rearm = false) => {
-    if (!onUpdateTargets) return;
     setSaving(true);
     try {
       const bt = buyInput.trim() === '' ? null : parseFloat(buyInput);
       const st = sellInput.trim() === '' ? null : parseFloat(sellInput);
-      await onUpdateTargets(
-        symbol,
-        bt !== null && !isNaN(bt) && bt > 0 ? bt : null,
-        st !== null && !isNaN(st) && st > 0 ? st : null,
-        rearm
-      );
+      const cleanBuy = bt !== null && !isNaN(bt) && bt > 0 ? bt : null;
+      const cleanSell = st !== null && !isNaN(st) && st > 0 ? st : null;
+
+      if (applyToAll && onUpdateGlobalTargets) {
+        await onUpdateGlobalTargets(symbol, cleanBuy, cleanSell, rearm);
+      } else if (onUpdateTargets) {
+        await onUpdateTargets(symbol, cleanBuy, cleanSell, rearm);
+      }
       setEditingSymbol(null);
     } finally {
       setSaving(false);
@@ -223,6 +235,21 @@ export default function StockList({
                               className="w-24 px-2 py-1 text-xs border border-slate-300 rounded bg-white text-slate-900"
                             />
                           </div>
+                          {onUpdateGlobalTargets &&
+                            (holderCountBySymbol[stock.symbol.toUpperCase()] || 1) > 1 && (
+                              <label className="flex items-center gap-1.5 pt-0.5 text-[10px] font-semibold text-blue-700 cursor-pointer select-none">
+                                <input
+                                  type="checkbox"
+                                  checked={applyToAll}
+                                  onChange={(e) => setApplyToAll(e.target.checked)}
+                                  className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                />
+                                <span>
+                                  All {holderCountBySymbol[stock.symbol.toUpperCase()]} clients
+                                  holding {stock.symbol}
+                                </span>
+                              </label>
+                            )}
                           <div className="flex items-center gap-1 pt-0.5">
                             <button
                               type="button"
@@ -230,7 +257,8 @@ export default function StockList({
                               onClick={() => handleSaveTargets(stock.symbol, true)}
                               className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold bg-slate-900 text-white rounded hover:bg-slate-800"
                             >
-                              <FiCheck size={11} /> Save
+                              <FiCheck size={11} />{' '}
+                              {applyToAll ? 'Save for All' : 'Save'}
                             </button>
                             <button
                               type="button"
