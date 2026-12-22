@@ -24,7 +24,6 @@ import {
   FiTrendingDown,
   FiBriefcase,
   FiLogOut,
-  FiDatabase,
 } from 'react-icons/fi';
 
 const FX_TICKER_CODES = ['USD', 'NGN', 'GBP', 'EUR', 'CAD', 'AUD', 'CHF', 'JPY', 'ZAR', 'GHS', 'KES'];
@@ -32,7 +31,6 @@ const FX_TICKER_CODES = ['USD', 'NGN', 'GBP', 'EUR', 'CAD', 'AUD', 'CHF', 'JPY',
 export default function PortfolioDashboard() {
   const {
     user,
-    storageMode,
     login,
     register,
     logout,
@@ -65,7 +63,7 @@ export default function PortfolioDashboard() {
   }
 
   if (!user) {
-    return <AuthScreen onLogin={login} onRegister={register} storageMode={storageMode} />;
+    return <AuthScreen onLogin={login} onRegister={register} />;
   }
 
   const isManager = user.role === 'manager';
@@ -171,13 +169,8 @@ export default function PortfolioDashboard() {
                   {user.role}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 hidden sm:flex items-center gap-1.5">
-                <span>{user.name}</span>
-                <span>·</span>
-                <span className="inline-flex items-center gap-1">
-                  <FiDatabase size={10} />
-                  {storageMode === 'turso' ? 'Turso Cloud' : 'Local SQLite'}
-                </span>
+              <p className="text-[11px] text-slate-500 hidden sm:block truncate">
+                {user.name} · {user.email}
               </p>
             </div>
           </div>

@@ -17,6 +17,10 @@ export function getDb(): Client {
       url,
       authToken: authToken || undefined,
     });
+  } else if (process.env.VERCEL) {
+    throw new Error(
+      'TURSO_DATABASE_URL is not configured in Vercel Environment Variables.'
+    );
   } else {
     // Local SQLite fallback when TURSO_DATABASE_URL is not set yet
     const dataDir = path.join(process.cwd(), 'data');

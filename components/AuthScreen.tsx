@@ -12,10 +12,9 @@ interface AuthScreenProps {
     password: string,
     role: UserRole
   ) => Promise<string | null>;
-  storageMode: 'turso' | 'local-sqlite';
 }
 
-export default function AuthScreen({ onLogin, onRegister, storageMode }: AuthScreenProps) {
+export default function AuthScreen({ onLogin, onRegister }: AuthScreenProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -211,18 +210,6 @@ export default function AuthScreen({ onLogin, onRegister, storageMode }: AuthScr
                 : `Create ${role === 'manager' ? 'Manager' : 'Client'} Account`}
             </button>
           </form>
-
-          <div className="px-6 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-            <span>Database status</span>
-            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  storageMode === 'turso' ? 'bg-emerald-500' : 'bg-amber-500'
-                }`}
-              />
-              {storageMode === 'turso' ? 'Turso Cloud Connected' : 'Local SQLite (Fallback)'}
-            </span>
-          </div>
         </div>
       </div>
     </div>

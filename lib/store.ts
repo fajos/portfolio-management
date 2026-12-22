@@ -20,7 +20,6 @@ export interface CreateClientInput {
 
 export const usePortfolio = () => {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [storageMode, setStorageMode] = useState<'turso' | 'local-sqlite'>('local-sqlite');
   const [portfolios, setPortfolios] = useState<Portfolio[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [rates, setRates] = useState<ExchangeRates>(DEFAULT_EXCHANGE_RATES);
@@ -60,7 +59,6 @@ export const usePortfolio = () => {
         if (res.ok && active) {
           const data = await res.json();
           setUser(data.user || null);
-          if (data.storageMode) setStorageMode(data.storageMode);
           if (data.user) {
             await loadPortfolios();
           }
@@ -293,7 +291,6 @@ export const usePortfolio = () => {
 
   return {
     user,
-    storageMode,
     login,
     register,
     logout,
