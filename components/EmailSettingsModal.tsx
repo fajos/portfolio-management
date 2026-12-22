@@ -12,14 +12,13 @@ interface EmailSettingsModalProps {
 export default function EmailSettingsModal({
   isOpen,
   onClose,
-  managerEmail,
 }: EmailSettingsModalProps) {
   const [brandName, setBrandName] = useState('');
   const [fromEmail, setFromEmail] = useState('');
+  const [replyToEmail, setReplyToEmail] = useState('');
   const [resendApiKey, setResendApiKey] = useState('');
   const [hasCustomApiKey, setHasCustomApiKey] = useState(false);
   const [keyPreview, setKeyPreview] = useState<string | null>(null);
-  const [defaultFrom, setDefaultFrom] = useState('FinishRich Africa <support@finishrichafrica.com>');
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -37,9 +36,9 @@ export default function EmailSettingsModal({
         if (!data.error) {
           setBrandName(data.brandName || '');
           setFromEmail(data.fromEmail || '');
+          setReplyToEmail(data.replyToEmail || '');
           setHasCustomApiKey(Boolean(data.hasCustomApiKey));
           setKeyPreview(data.keyPreview || null);
-          if (data.defaultFrom) setDefaultFrom(data.defaultFrom);
         }
       })
       .catch(() => {})
@@ -59,6 +58,7 @@ export default function EmailSettingsModal({
         body: JSON.stringify({
           brandName,
           fromEmail,
+          replyToEmail,
           resendApiKey: clearApiKey ? '' : resendApiKey,
           clearApiKey,
         }),
@@ -73,7 +73,7 @@ export default function EmailSettingsModal({
         setMessage({
           type: 'success',
           text: clearApiKey
-            ? 'Custom Resend API key removed. Using platform default.'
+            ? 'Custom Resend API key removed.'
             : 'Organization email settings saved.',
         });
       }
@@ -95,7 +95,7 @@ export default function EmailSettingsModal({
       } else {
         setMessage({
           type: 'success',
-          text: `Test email sent to ${data.sentTo} from ${data.from}!`,
+          text: `Test email sent to ${data.sentTo} from ${data.from} (Reply-To: ${data.replyTo}).`,
         });
       }
     } catch {
@@ -116,7 +116,7 @@ export default function EmailSettingsModal({
             <div>
               <h2 className="text-base font-bold">Organization Email Settings</h2>
               <p className="text-[11px] text-slate-300">
-                Customize your sender domain &amp; branding for target price alerts
+                Customize your sender domain, Reply-To address &amp; branding
               </p>
             </div>
           </div>
@@ -135,11 +135,6 @@ export default function EmailSettingsModal({
             <div className="py-8 text-center text-xs text-slate-400">Loading settings...</div>
           ) : (
             <>
-              <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200/70 text-xs text-blue-900">
-                Leave blank to use the default sender (<strong>{defaultFrom}</strong>). Replies from
-                your clients always route directly to <strong>{managerEmail}</strong>.
-              </div>
-
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                   Organization / Brand Name
@@ -148,7 +143,7 @@ export default function EmailSettingsModal({
                   type="text"
                   value={brandName}
                   onChange={(e) => setBrandName(e.target.value)}
-                  placeholder="e.g. FinishRich Africa"
+                  placeholder="e.g. Acme Wealth Partners"
                   className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 text-slate-900"
                 />
               </div>
@@ -165,7 +160,23 @@ export default function EmailSettingsModal({
                   className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 text-slate-900"
                 />
                 <p className="text-[11px] text-slate-400 mt-1">
-                  Must be a verified domain on your Resend account (or the platform Resend account).
+                  Must be a verified domain on your Resend account.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  Reply-To Email <span className="font-normal normal-case">(Optional)</span>
+                </label>
+                <input
+                  type="email"
+                  value={replyToEmail}
+                  onChange={(e) => setReplyToEmail(e.target.value)}
+                  placeholder="e.g. desk@yourdomain.com"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 text-slate-900"
+                />
+                <p className="text-[11px] text-slate-400 mt-1">
+                  Where client replies are routed. Defaults to your Sender Email if left blank.
                 </p>
               </div>
 
@@ -205,7 +216,7 @@ export default function EmailSettingsModal({
                   )}
                 </div>
                 <p className="text-[11px] text-slate-400 mt-1">
-                  Encrypted at rest. Required only if your domain is on your own Resend account.
+                  Encrypted at rest. Required when using a domain verified on your own Resend account.
                 </p>
               </div>
 
@@ -217,7 +228,9 @@ export default function EmailSettingsModal({
                       : 'bg-rose-50 border border-rose-200 text-rose-700'
                   }`}
                 >
-                  {message.type === 'success' && <FiCheckCircle className="shrink-0 mt-0.5" size={14} />}
+                  {message.type === 'success' && (
+                    <FiCheckCircle className="shrink-0 mt-0.5" size={14} />
+                  )}
                   <span>{message.text}</span>
                 </div>
               )}

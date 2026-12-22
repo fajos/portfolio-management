@@ -50,6 +50,7 @@ export async function checkAndTriggerPriceAlerts(options?: {
         cu.email AS client_email,
         mes.brand_name AS org_brand_name,
         mes.from_email AS org_from_email,
+        mes.reply_to_email AS org_reply_to_email,
         mes.resend_api_key_enc AS org_resend_key_enc
       FROM portfolio_stocks ps
       JOIN portfolios p ON p.id = ps.portfolio_id
@@ -129,7 +130,6 @@ export async function checkAndTriggerPriceAlerts(options?: {
 
       const mailRes = await sendPriceAlertEmail({
         to: recipients,
-        replyTo: managerEmail,
         clientName,
         managerName,
         symbol,
@@ -142,6 +142,7 @@ export async function checkAndTriggerPriceAlerts(options?: {
         orgConfig: {
           brandName: row.org_brand_name ? String(row.org_brand_name) : null,
           fromEmail: row.org_from_email ? String(row.org_from_email) : null,
+          replyToEmail: row.org_reply_to_email ? String(row.org_reply_to_email) : null,
           resendApiKey: decryptedKey,
         },
       });

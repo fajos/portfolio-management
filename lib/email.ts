@@ -3,6 +3,7 @@ import { formatMoney } from './currencies';
 export interface OrgEmailConfig {
   brandName?: string | null;
   fromEmail?: string | null;
+  replyToEmail?: string | null;
   resendApiKey?: string | null;
 }
 
@@ -25,6 +26,7 @@ function resolveSender(orgConfig?: OrgEmailConfig) {
   const apiKey = orgConfig?.resendApiKey?.trim() || process.env.RESEND_API_KEY?.trim() || '';
   const defaultBrand = 'FinishRich Africa';
   const defaultFromAddress = 'support@finishrichafrica.com';
+  const defaultReplyTo = process.env.EMAIL_REPLY_TO?.trim() || defaultFromAddress;
 
   const brandName = orgConfig?.brandName?.trim() || defaultBrand;
   let from: string;
@@ -38,13 +40,18 @@ function resolveSender(orgConfig?: OrgEmailConfig) {
     from = `${brandName} <${defaultFromAddress}>`;
   }
 
-  return { apiKey, brandName, from };
+  const replyTo =
+    orgConfig?.replyToEmail?.trim() ||
+    orgConfig?.fromEmail?.trim() ||
+    defaultReplyTo;
+
+  return { apiKey, brandName, from, replyTo };
 }
 
 export async function sendPriceAlertEmail(
   payload: PriceAlertEmailPayload
 ): Promise<{ sent: boolean; error?: string }> {
-  const { apiKey, brandName, from } = resolveSender(payload.orgConfig);
+  const { apiKey, brandName, from, replyTo } = resolveSender(payload.orgConfig);
 
   if (!apiKey) {
     console.warn('RESEND_API_KEY is not set — skipping email send.');
@@ -122,7 +129,7 @@ export async function sendPriceAlertEmail(
         </div>
 
         <p style="margin-top: 20px; font-size: 11px; color: #94a3b8;">
-          Reply directly to this email to reach ${payload.managerName}. Sent automatically by ${brandName}.
+          Reply directly to this email to reach ${brandName} (${replyTo}). Sent automatically by ${brandName}.
         </p>
       </div>
     </div>
@@ -138,7 +145,7 @@ export async function sendPriceAlertEmail(
       body: JSON.stringify({
         from,
         to: recipients,
-        ...(payload.replyTo ? { reply_to: payload.replyTo } : {}),
+        reply_to: payload.replyTo?.trim() || replyTo,
         subject,
         html,
       }),
@@ -161,12 +168,13 @@ export async function sendTestAlertEmail(params: {
   to: string;
   managerName: string;
   orgConfig?: OrgEmailConfig;
-}): Promise<{ sent: boolean; from: string; error?: string }> {
-  const { apiKey, brandName, from } = resolveSender(params.orgConfig);
+}): Promise<{ sent: boolean; from: string; replyTo: string; error?: string }> {
+  const { apiKey, brandName, from, replyTo } = resolveSender(params.orgConfig);
   if (!apiKey) {
     return {
       sent: false,
       from,
+      replyTo,
       error: 'No Resend API key configured (neither custom nor platform RESEND_API_KEY).',
     };
   }
@@ -181,7 +189,7 @@ export async function sendTestAlertEmail(params: {
       body: JSON.stringify({
         from,
         to: [params.to],
-        reply_to: params.to,
+        reply_to: replyTo,
         subject: `[Test] ${brandName} Price Alerts Connected`,
         html: `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; background: #f8fafc;">
@@ -191,7 +199,7 @@ export async function sendTestAlertEmail(params: {
             </div>
             <div style="background: #ffffff; padding: 22px; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 12px 12px; color: #334155; font-size: 14px; line-height: 1.6;">
               <p>Hi <strong>${params.managerName}</strong>,</p>
-              <p>Your Resend sender configuration (<strong>${from}</strong>) is working! When any client's stock hits a Buy or Sell target price, alerts will be sent from this address with replies routed to <strong>${params.to}</strong>.</p>
+              <p>Your Resend sender configuration (<strong>${from}</strong>) is working! When any client's stock hits a Buy or Sell target price, alerts will be sent from this address with replies routed to <strong>${replyTo}</strong>.</p>
             </div>
           </div>
         `,
@@ -200,10 +208,10 @@ export async function sendTestAlertEmail(params: {
 
     if (!res.ok) {
       const errText = await res.text();
-      return { sent: false, from, error: `Resend HTTP ${res.status}: ${errText}` };
+      return { sent: false, from, replyTo, error: `Resend HTTP ${res.status}: ${errText}` };
     }
-    return { sent: true, from };
+    return { sent: true, from, replyTo };
   } catch (err: any) {
-    return { sent: false, from, error: err?.message || 'Network error' };
+    return { sent: false, from, replyTo, error: err?.message || 'Network error' };
   }
 }

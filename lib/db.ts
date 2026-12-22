@@ -141,6 +141,7 @@ export async function ensureDbSchema(): Promise<Client> {
           manager_id TEXT PRIMARY KEY,
           brand_name TEXT,
           from_email TEXT,
+          reply_to_email TEXT,
           resend_api_key_enc TEXT,
           resend_key_preview TEXT,
           updated_at TEXT NOT NULL,
@@ -153,6 +154,7 @@ export async function ensureDbSchema(): Promise<Client> {
       await addColumnIfMissing(db, 'portfolio_stocks', 'sell_target_price', 'REAL');
       await addColumnIfMissing(db, 'portfolio_stocks', 'buy_alert_sent_at', 'TEXT');
       await addColumnIfMissing(db, 'portfolio_stocks', 'sell_alert_sent_at', 'TEXT');
+      await addColumnIfMissing(db, 'manager_email_settings', 'reply_to_email', 'TEXT');
 
       schemaInitialized = true;
     })().catch((err) => {
