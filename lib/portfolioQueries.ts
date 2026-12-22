@@ -9,10 +9,12 @@ export async function getPortfoliosForUser(user: AuthUser): Promise<Portfolio[]>
       ? await db.execute({
           sql: `
             SELECT p.id, p.client_name, p.client_user_id, p.currency,
-                   cu.email AS client_email, mu.name AS manager_name
+                   cu.email AS client_email, mu.name AS manager_name,
+                   mes.brand_name AS manager_brand_name
             FROM portfolios p
             LEFT JOIN users cu ON cu.id = p.client_user_id
             LEFT JOIN users mu ON mu.id = p.manager_id
+            LEFT JOIN manager_email_settings mes ON mes.manager_id = p.manager_id
             WHERE p.manager_id = ?
             ORDER BY p.created_at ASC
           `,
@@ -21,10 +23,12 @@ export async function getPortfoliosForUser(user: AuthUser): Promise<Portfolio[]>
       : await db.execute({
           sql: `
             SELECT p.id, p.client_name, p.client_user_id, p.currency,
-                   cu.email AS client_email, mu.name AS manager_name
+                   cu.email AS client_email, mu.name AS manager_name,
+                   mes.brand_name AS manager_brand_name
             FROM portfolios p
             LEFT JOIN users cu ON cu.id = p.client_user_id
             LEFT JOIN users mu ON mu.id = p.manager_id
+            LEFT JOIN manager_email_settings mes ON mes.manager_id = p.manager_id
             WHERE p.client_user_id = ?
             ORDER BY p.created_at ASC
           `,
@@ -99,6 +103,7 @@ export async function getPortfoliosForUser(user: AuthUser): Promise<Portfolio[]>
       clientUserId: row.client_user_id ? String(row.client_user_id) : null,
       clientEmail: row.client_email ? String(row.client_email) : null,
       managerName: row.manager_name ? String(row.manager_name) : null,
+      managerBrandName: row.manager_brand_name ? String(row.manager_brand_name) : null,
       capital: 0,
       capitalByCurrency: walletsByPid.get(id) || {},
       currency: String(row.currency || 'USD').toUpperCase(),

@@ -140,6 +140,7 @@ export async function ensureDbSchema(): Promise<Client> {
         CREATE TABLE IF NOT EXISTS manager_email_settings (
           manager_id TEXT PRIMARY KEY,
           brand_name TEXT,
+          org_slug TEXT,
           from_email TEXT,
           reply_to_email TEXT,
           resend_api_key_enc TEXT,
@@ -155,6 +156,10 @@ export async function ensureDbSchema(): Promise<Client> {
       await addColumnIfMissing(db, 'portfolio_stocks', 'buy_alert_sent_at', 'TEXT');
       await addColumnIfMissing(db, 'portfolio_stocks', 'sell_alert_sent_at', 'TEXT');
       await addColumnIfMissing(db, 'manager_email_settings', 'reply_to_email', 'TEXT');
+      await addColumnIfMissing(db, 'manager_email_settings', 'org_slug', 'TEXT');
+      await db.execute(
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_manager_org_slug ON manager_email_settings(org_slug) WHERE org_slug IS NOT NULL'
+      );
 
       schemaInitialized = true;
     })().catch((err) => {

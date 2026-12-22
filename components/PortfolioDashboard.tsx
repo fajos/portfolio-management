@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { usePortfolio } from '../lib/store';
 import {
   SUPPORTED_CURRENCIES,
@@ -36,6 +36,7 @@ const FX_TICKER_CODES = ['USD', 'NGN', 'GBP', 'EUR', 'CAD', 'AUD', 'CHF', 'JPY',
 export default function PortfolioDashboard() {
   const {
     user,
+    refreshUser,
     login,
     register,
     logout,
@@ -65,6 +66,21 @@ export default function PortfolioDashboard() {
   const [fxMode, setFxMode] = useState<'active' | 'usd'>('active');
   const [isEmailSettingsOpen, setIsEmailSettingsOpen] = useState(false);
   const [isGlobalTargetsOpen, setIsGlobalTargetsOpen] = useState(false);
+
+  const displayBrandName =
+    activePortfolio?.managerBrandName ||
+    user?.brandName ||
+    process.env.NEXT_PUBLIC_DEFAULT_BRAND ||
+    '';
+  const appHeading = displayBrandName
+    ? `${displayBrandName} Portfolio Management`
+    : 'Portfolio Management';
+
+  useEffect(() => {
+    if (user) {
+      document.title = appHeading;
+    }
+  }, [user, appHeading]);
 
   if (isLoading) {
     return (
@@ -177,8 +193,8 @@ export default function PortfolioDashboard() {
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-extrabold text-slate-900 leading-tight truncate">
-                  Portfolio Manager
+                <h1 className="text-base sm:text-lg font-extrabold text-slate-900 leading-tight truncate">
+                  {appHeading}
                 </h1>
                 <span
                   className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
@@ -257,10 +273,10 @@ export default function PortfolioDashboard() {
                   type="button"
                   onClick={() => setIsEmailSettingsOpen(true)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/70 rounded-lg transition-colors text-xs font-semibold"
-                  title="Organization Email Settings"
+                  title="Organization Branding & Email Settings"
                 >
                   <FiMail size={13} />
-                  <span className="hidden md:inline">Email Settings</span>
+                  <span className="hidden md:inline">Org &amp; Email</span>
                 </button>
               </>
             )}
@@ -647,6 +663,7 @@ export default function PortfolioDashboard() {
             isOpen={isEmailSettingsOpen}
             onClose={() => setIsEmailSettingsOpen(false)}
             managerEmail={user.email}
+            onSaved={refreshUser}
           />
         </>
       )}

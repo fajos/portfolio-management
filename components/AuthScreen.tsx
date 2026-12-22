@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { UserRole } from '../lib/types';
 import { FiBriefcase, FiLock, FiMail, FiUser, FiShield, FiTrendingUp } from 'react-icons/fi';
 
@@ -22,6 +22,29 @@ export default function AuthScreen({ onLogin, onRegister }: AuthScreenProps) {
   const [role, setRole] = useState<UserRole>('manager');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [brandName, setBrandName] = useState<string>(
+    process.env.NEXT_PUBLIC_DEFAULT_BRAND || ''
+  );
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const orgSlug = params.get('org')?.trim();
+    if (!orgSlug) return;
+    fetch(`/api/brand?org=${encodeURIComponent(orgSlug)}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data?.brandName) {
+          setBrandName(data.brandName);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const titleText = brandName ? `${brandName} Portfolio Management` : 'Portfolio Management';
+
+  useEffect(() => {
+    document.title = titleText;
+  }, [titleText]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,7 +68,7 @@ export default function AuthScreen({ onLogin, onRegister }: AuthScreenProps) {
           <div className="w-12 h-12 rounded-2xl bg-cyan-400/15 border border-cyan-400/30 text-cyan-300 flex items-center justify-center mx-auto mb-3 shadow-lg">
             <FiBriefcase size={24} />
           </div>
-          <h1 className="text-2xl font-extrabold text-white tracking-tight">Portfolio Manager</h1>
+          <h1 className="text-2xl font-extrabold text-white tracking-tight">{titleText}</h1>
           <p className="text-xs text-blue-200/80 mt-1">
             Multi-Currency Wealth Platform · NGX, US, UK &amp; Global Live Markets
           </p>

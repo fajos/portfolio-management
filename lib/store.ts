@@ -191,6 +191,19 @@ export const usePortfolio = () => {
     return () => clearInterval(interval);
   }, [isLoading, user, refreshPrices]);
 
+  const refreshUser = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/me');
+      if (res.ok) {
+        const data = await res.json();
+        setUser(data.user || null);
+      }
+      await loadPortfolios();
+    } catch (e) {
+      console.error('Failed to refresh user:', e);
+    }
+  }, [loadPortfolios]);
+
   const login = async (email: string, password: string): Promise<string | null> => {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
@@ -199,8 +212,7 @@ export const usePortfolio = () => {
     });
     const data = await res.json();
     if (!res.ok) return data.error || 'Login failed';
-    setUser(data.user);
-    await Promise.all([loadPortfolios(), loadAlerts()]);
+    await Promise.all([refreshUser(), loadAlerts()]);
     return null;
   };
 
@@ -380,6 +392,7 @@ export const usePortfolio = () => {
 
   return {
     user,
+    refreshUser,
     login,
     register,
     logout,

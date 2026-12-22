@@ -1,19 +1,32 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { FiMail, FiX, FiCheckCircle, FiSend, FiShield, FiTrash2 } from 'react-icons/fi';
+import {
+  FiMail,
+  FiX,
+  FiCheckCircle,
+  FiSend,
+  FiShield,
+  FiTrash2,
+  FiCopy,
+  FiCheck,
+  FiLink,
+} from 'react-icons/fi';
 
 interface EmailSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   managerEmail: string;
+  onSaved?: () => void;
 }
 
 export default function EmailSettingsModal({
   isOpen,
   onClose,
+  onSaved,
 }: EmailSettingsModalProps) {
   const [brandName, setBrandName] = useState('');
+  const [orgSlug, setOrgSlug] = useState('');
   const [fromEmail, setFromEmail] = useState('');
   const [replyToEmail, setReplyToEmail] = useState('');
   const [resendApiKey, setResendApiKey] = useState('');
@@ -23,6 +36,7 @@ export default function EmailSettingsModal({
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
@@ -35,6 +49,7 @@ export default function EmailSettingsModal({
       .then((data) => {
         if (!data.error) {
           setBrandName(data.brandName || '');
+          setOrgSlug(data.orgSlug || '');
           setFromEmail(data.fromEmail || '');
           setReplyToEmail(data.replyToEmail || '');
           setHasCustomApiKey(Boolean(data.hasCustomApiKey));
@@ -47,6 +62,25 @@ export default function EmailSettingsModal({
 
   if (!isOpen) return null;
 
+  const cleanSlugPreview = orgSlug
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  const origin =
+    typeof window !== 'undefined'
+      ? window.location.origin
+      : 'https://portfolio-management-peach.vercel.app';
+  const brandedLoginUrl = cleanSlugPreview ? `${origin}/?org=${cleanSlugPreview}` : '';
+
+  const handleCopyUrl = () => {
+    if (!brandedLoginUrl) return;
+    navigator.clipboard?.writeText(brandedLoginUrl);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
   const handleSave = async (e: React.FormEvent, clearApiKey = false) => {
     e.preventDefault();
     setSaving(true);
@@ -57,6 +91,7 @@ export default function EmailSettingsModal({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           brandName,
+          orgSlug,
           fromEmail,
           replyToEmail,
           resendApiKey: clearApiKey ? '' : resendApiKey,
@@ -67,6 +102,7 @@ export default function EmailSettingsModal({
       if (!res.ok) {
         setMessage({ type: 'error', text: data.error || 'Failed to save settings' });
       } else {
+        setOrgSlug(data.orgSlug || '');
         setHasCustomApiKey(Boolean(data.hasCustomApiKey));
         setKeyPreview(data.keyPreview || null);
         setResendApiKey('');
@@ -74,8 +110,9 @@ export default function EmailSettingsModal({
           type: 'success',
           text: clearApiKey
             ? 'Custom Resend API key removed.'
-            : 'Organization email settings saved.',
+            : 'Organization branding & email settings saved.',
         });
+        onSaved?.();
       }
     } catch {
       setMessage({ type: 'error', text: 'Network error while saving settings' });
@@ -107,16 +144,16 @@ export default function EmailSettingsModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
-        <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+      <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+        <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-cyan-400/15 text-cyan-300 flex items-center justify-center">
               <FiMail size={16} />
             </div>
             <div>
-              <h2 className="text-base font-bold">Organization Email Settings</h2>
+              <h2 className="text-base font-bold">Organization Branding &amp; Email</h2>
               <p className="text-[11px] text-slate-300">
-                Customize your sender domain, Reply-To address &amp; branding
+                Customize your dashboard name, branded login link &amp; alert email settings
               </p>
             </div>
           </div>
@@ -130,7 +167,7 @@ export default function EmailSettingsModal({
           </button>
         </div>
 
-        <form onSubmit={(e) => handleSave(e, false)} className="p-6 space-y-4">
+        <form onSubmit={(e) => handleSave(e, false)} className="p-6 space-y-4 overflow-y-auto">
           {loading ? (
             <div className="py-8 text-center text-xs text-slate-400">Loading settings...</div>
           ) : (
@@ -146,9 +183,57 @@ export default function EmailSettingsModal({
                   placeholder="e.g. Acme Wealth Partners"
                   className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 text-slate-900"
                 />
+                <p className="text-[11px] text-slate-400 mt-1">
+                  Displays as{' '}
+                  <strong className="text-slate-600">
+                    {brandName.trim()
+                      ? `${brandName.trim()} Portfolio Management`
+                      : 'Portfolio Management'}
+                  </strong>{' '}
+                  for you and your clients.
+                </p>
               </div>
 
               <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  Branded Login URL Slug <span className="font-normal normal-case">(Optional)</span>
+                </label>
+                <div className="relative">
+                  <FiLink
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                    size={14}
+                  />
+                  <input
+                    type="text"
+                    value={orgSlug}
+                    onChange={(e) => setOrgSlug(e.target.value)}
+                    placeholder="e.g. acme-wealth"
+                    className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 text-slate-900"
+                  />
+                </div>
+                {brandedLoginUrl && (
+                  <div className="mt-1.5 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px]">
+                    <span className="text-slate-600 truncate font-mono">{brandedLoginUrl}</span>
+                    <button
+                      type="button"
+                      onClick={handleCopyUrl}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 font-semibold shrink-0"
+                    >
+                      {copied ? (
+                        <>
+                          <FiCheck size={11} className="text-emerald-600" /> Copied
+                        </>
+                      ) : (
+                        <>
+                          <FiCopy size={11} /> Copy
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-2 border-t border-slate-100">
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                   Verified Sender Email (From)
                 </label>

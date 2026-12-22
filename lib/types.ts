@@ -5,6 +5,8 @@ export interface AuthUser {
   email: string;
   name: string;
   role: UserRole;
+  brandName?: string | null;
+  orgSlug?: string | null;
 }
 
 export interface Stock {
@@ -29,6 +31,7 @@ export interface Portfolio {
   clientUserId?: string | null;
   clientEmail?: string | null;
   managerName?: string | null;
+  managerBrandName?: string | null;
   capital: number; // Legacy USD capital
   capitalByCurrency: Record<string, number>; // Multi-currency cash wallets e.g. { NGN: 5000000, USD: 2000 }
   currency: string; // Display / reporting currency
