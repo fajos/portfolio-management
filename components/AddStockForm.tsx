@@ -47,6 +47,8 @@ export default function AddStockForm({ onAdd, defaultCurrency }: AddStockFormPro
   const [stockCurrency, setStockCurrency] = useState(defaultCurrency || 'USD');
   const [shares, setShares] = useState('');
   const [price, setPrice] = useState('');
+  const [buyTarget, setBuyTarget] = useState('');
+  const [sellTarget, setSellTarget] = useState('');
   const [livePrice, setLivePrice] = useState<number | null>(null);
   const [liveStatus, setLiveStatus] = useState<'idle' | 'checking' | 'supported' | 'manual'>('idle');
 
@@ -168,6 +170,8 @@ export default function AddStockForm({ onAdd, defaultCurrency }: AddStockFormPro
     const finalSymbol = (symbol || query).split('—')[0].trim().toUpperCase();
 
     if (finalSymbol && !isNaN(s) && !isNaN(p) && s > 0 && p > 0) {
+      const bt = parseFloat(buyTarget);
+      const st = parseFloat(sellTarget);
       onAdd({
         symbol: finalSymbol,
         name: stockName || undefined,
@@ -177,6 +181,8 @@ export default function AddStockForm({ onAdd, defaultCurrency }: AddStockFormPro
         purchasePrice: p,
         currentPrice: livePrice && livePrice > 0 ? livePrice : p,
         liveSupported: liveStatus === 'supported',
+        buyTargetPrice: !isNaN(bt) && bt > 0 ? bt : null,
+        sellTargetPrice: !isNaN(st) && st > 0 ? st : null,
       });
       setQuery('');
       setSymbol('');
@@ -184,6 +190,8 @@ export default function AddStockForm({ onAdd, defaultCurrency }: AddStockFormPro
       setExchange('');
       setShares('');
       setPrice('');
+      setBuyTarget('');
+      setSellTarget('');
       setLivePrice(null);
       setLiveStatus('idle');
     }
@@ -372,6 +380,37 @@ export default function AddStockForm({ onAdd, defaultCurrency }: AddStockFormPro
             step="any"
             min="0"
             required
+          />
+        </div>
+
+        {/* Optional Buy / Sell Target Prices */}
+        <div className="md:col-span-6">
+          <label className="block text-[11px] font-semibold text-emerald-700 mb-1 uppercase tracking-wide">
+            Buy More Target ≤ ({nativeSymbol}) <span className="text-slate-400 font-normal normal-case">(Optional alert)</span>
+          </label>
+          <input
+            type="number"
+            value={buyTarget}
+            onChange={(e) => setBuyTarget(e.target.value)}
+            className="w-full px-3 py-2 text-sm border border-emerald-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 text-slate-900 bg-emerald-50/30 focus:bg-white"
+            placeholder="Alert when price drops to..."
+            step="any"
+            min="0"
+          />
+        </div>
+
+        <div className="md:col-span-6">
+          <label className="block text-[11px] font-semibold text-amber-700 mb-1 uppercase tracking-wide">
+            Sell Target ≥ ({nativeSymbol}) <span className="text-slate-400 font-normal normal-case">(Optional alert)</span>
+          </label>
+          <input
+            type="number"
+            value={sellTarget}
+            onChange={(e) => setSellTarget(e.target.value)}
+            className="w-full px-3 py-2 text-sm border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 text-slate-900 bg-amber-50/30 focus:bg-white"
+            placeholder="Alert when price rises to..."
+            step="any"
+            min="0"
           />
         </div>
 

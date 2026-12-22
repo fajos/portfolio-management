@@ -42,7 +42,8 @@ export async function getPortfoliosForUser(user: AuthUser): Promise<Portfolio[]>
       args: portfolioIds,
     }),
     db.execute({
-      sql: `SELECT portfolio_id, symbol, name, exchange, currency, shares, purchase_price, current_price, change_percent, live_supported
+      sql: `SELECT portfolio_id, symbol, name, exchange, currency, shares, purchase_price, current_price, change_percent, live_supported,
+                   buy_target_price, sell_target_price, buy_alert_sent_at, sell_alert_sent_at
             FROM portfolio_stocks WHERE portfolio_id IN (${placeholders}) ORDER BY symbol ASC`,
       args: portfolioIds,
     }),
@@ -77,6 +78,16 @@ export async function getPortfoliosForUser(user: AuthUser): Promise<Portfolio[]>
         row.live_supported !== null && row.live_supported !== undefined
           ? Number(row.live_supported) === 1
           : undefined,
+      buyTargetPrice:
+        row.buy_target_price !== null && row.buy_target_price !== undefined
+          ? Number(row.buy_target_price)
+          : null,
+      sellTargetPrice:
+        row.sell_target_price !== null && row.sell_target_price !== undefined
+          ? Number(row.sell_target_price)
+          : null,
+      buyAlertSentAt: row.buy_alert_sent_at ? String(row.buy_alert_sent_at) : null,
+      sellAlertSentAt: row.sell_alert_sent_at ? String(row.sell_alert_sent_at) : null,
     });
   }
 

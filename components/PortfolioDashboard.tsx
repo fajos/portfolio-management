@@ -13,6 +13,7 @@ import CapitalManager from './CapitalManager';
 import AddStockForm from './AddStockForm';
 import StockList from './StockList';
 import ClientSelector from './ClientSelector';
+import EmailSettingsModal from './EmailSettingsModal';
 import {
   FiDollarSign,
   FiBarChart2,
@@ -24,6 +25,8 @@ import {
   FiTrendingDown,
   FiBriefcase,
   FiLogOut,
+  FiBell,
+  FiMail,
 } from 'react-icons/fi';
 
 const FX_TICKER_CODES = ['USD', 'NGN', 'GBP', 'EUR', 'CAD', 'AUD', 'CHF', 'JPY', 'ZAR', 'GHS', 'KES'];
@@ -35,6 +38,7 @@ export default function PortfolioDashboard() {
     register,
     logout,
     portfolios,
+    alerts,
     activePortfolio,
     setActiveId,
     addClient,
@@ -44,15 +48,19 @@ export default function PortfolioDashboard() {
     removeCapitalCurrency,
     setCurrency,
     addStock,
+    updateStockTargets,
     removeStock,
     refreshPrices,
+    checkAlertsNow,
     rates,
     isLoading,
     isRefreshing,
+    isCheckingAlerts,
     lastUpdated,
   } = usePortfolio();
 
   const [fxMode, setFxMode] = useState<'active' | 'usd'>('active');
+  const [isEmailSettingsOpen, setIsEmailSettingsOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -219,6 +227,19 @@ export default function PortfolioDashboard() {
               <FiRefreshCcw size={13} className={isRefreshing ? 'animate-spin' : ''} />
               <span className="hidden sm:inline">{isRefreshing ? 'Syncing...' : 'Refresh'}</span>
             </button>
+
+            {/* Manager Email Settings Button */}
+            {isManager && (
+              <button
+                type="button"
+                onClick={() => setIsEmailSettingsOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/70 rounded-lg transition-colors text-xs font-semibold"
+                title="Organization Email Settings"
+              >
+                <FiMail size={13} />
+                <span className="hidden md:inline">Email Settings</span>
+              </button>
+            )}
 
             {/* Sign Out */}
             <button
@@ -442,6 +463,7 @@ export default function PortfolioDashboard() {
                 <StockList
                   stocks={activePortfolio.stocks}
                   onRemove={removeStock}
+                  onUpdateTargets={updateStockTargets}
                   displayCurrency={activeCurrency}
                   rates={rates}
                   readOnly={!isManager}
@@ -505,11 +527,95 @@ export default function PortfolioDashboard() {
                     </div>
                   )}
                 </div>
+
+                {/* Price Alerts History Card */}
+                <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200/80">
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <div className="flex items-center gap-2">
+                      <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <FiBell size={15} />
+                      </div>
+                      <div>
+                        <h2 className="text-base font-bold text-slate-900">Price Alerts</h2>
+                        <p className="text-xs text-slate-500">
+                          Triggered Buy/Sell email notifications
+                        </p>
+                      </div>
+                    </div>
+                    {isManager && (
+                      <button
+                        type="button"
+                        onClick={checkAlertsNow}
+                        disabled={isCheckingAlerts}
+                        className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-60 text-slate-700 transition-colors"
+                      >
+                        {isCheckingAlerts ? 'Checking...' : 'Check Now'}
+                      </button>
+                    )}
+                  </div>
+
+                  {alerts.length === 0 ? (
+                    <p className="text-xs text-slate-400 text-center py-4">
+                      No target price alerts triggered yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                      {alerts.slice(0, 10).map((alert) => {
+                        const isBuy = alert.alertType === 'BUY';
+                        return (
+                          <div
+                            key={alert.id}
+                            className={`p-3 rounded-lg border text-xs ${
+                              isBuy
+                                ? 'bg-emerald-50/50 border-emerald-200/70'
+                                : 'bg-amber-50/50 border-amber-200/70'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded text-white ${
+                                    isBuy ? 'bg-emerald-600' : 'bg-amber-600'
+                                  }`}
+                                >
+                                  {isBuy ? 'BUY' : 'SELL'}
+                                </span>
+                                <span className="font-bold text-slate-900">{alert.symbol}</span>
+                              </div>
+                              <span className="text-[10px] text-slate-400">
+                                {new Date(alert.triggeredAt).toLocaleDateString()}
+                              </span>
+                            </div>
+                            <p className="text-slate-600 mt-1">
+                              <strong>{alert.clientName}</strong> · Live{' '}
+                              <strong>{formatMoney(alert.triggeredPrice, alert.currency)}</strong>{' '}
+                              (Target {isBuy ? '≤' : '≥'}{' '}
+                              {formatMoney(alert.targetPrice, alert.currency)})
+                            </p>
+                            <div className="text-[10px] text-slate-400 mt-1 truncate">
+                              {alert.emailSent
+                                ? `Emailed: ${alert.notifiedEmails.join(', ')}`
+                                : 'Logged (email pending RESEND_API_KEY)'}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </>
         )}
       </div>
+
+      {isManager && (
+        <EmailSettingsModal
+          isOpen={isEmailSettingsOpen}
+          onClose={() => setIsEmailSettingsOpen(false)}
+          managerEmail={user.email}
+        />
+      )}
     </div>
   );
 }

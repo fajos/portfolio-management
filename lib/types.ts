@@ -16,7 +16,11 @@ export interface Stock {
   purchasePrice: number; // In stock's native currency
   currentPrice: number; // In stock's native currency
   changePercent?: number;
-  liveSupported?: boolean; // Whether live quote updates are confirmed for this ticker
+  liveSupported?: boolean;
+  buyTargetPrice?: number | null; // Trigger BUY MORE alert when currentPrice <= buyTargetPrice
+  sellTargetPrice?: number | null; // Trigger SELL alert when currentPrice >= sellTargetPrice
+  buyAlertSentAt?: string | null;
+  sellAlertSentAt?: string | null;
 }
 
 export interface Portfolio {
@@ -29,6 +33,21 @@ export interface Portfolio {
   capitalByCurrency: Record<string, number>; // Multi-currency cash wallets e.g. { NGN: 5000000, USD: 2000 }
   currency: string; // Display / reporting currency
   stocks: Stock[];
+}
+
+export interface PriceAlertLog {
+  id: string;
+  portfolioId: string;
+  clientName: string;
+  symbol: string;
+  stockName?: string | null;
+  alertType: 'BUY' | 'SELL';
+  targetPrice: number;
+  triggeredPrice: number;
+  currency: string;
+  notifiedEmails: string[];
+  emailSent: boolean;
+  triggeredAt: string;
 }
 
 export interface StockPriceResponse {
@@ -53,4 +72,6 @@ export interface AddStockInput {
   purchasePrice: number;
   currentPrice?: number;
   liveSupported?: boolean;
+  buyTargetPrice?: number | null;
+  sellTargetPrice?: number | null;
 }

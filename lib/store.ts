@@ -8,6 +8,7 @@ import {
   AddStockInput,
   StockPriceResponse,
   UserRole,
+  PriceAlertLog,
 } from './types';
 import { DEFAULT_EXCHANGE_RATES } from './currencies';
 
@@ -21,10 +22,12 @@ export interface CreateClientInput {
 export const usePortfolio = () => {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [portfolios, setPortfolios] = useState<Portfolio[]>([]);
+  const [alerts, setAlerts] = useState<PriceAlertLog[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [rates, setRates] = useState<ExchangeRates>(DEFAULT_EXCHANGE_RATES);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isCheckingAlerts, setIsCheckingAlerts] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -33,6 +36,11 @@ export const usePortfolio = () => {
     portfoliosRef.current = portfolios;
   }, [portfolios]);
 
+  const userRef = useRef<AuthUser | null>(user);
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+
   const applyPortfolios = useCallback((next: Portfolio[], preferredId?: string | null) => {
     setPortfolios(next);
     setActiveId((prev) => {
@@ -40,6 +48,18 @@ export const usePortfolio = () => {
       if (prev && next.some((p) => p.id === prev)) return prev;
       return next[0]?.id || null;
     });
+  }, []);
+
+  const loadAlerts = useCallback(async () => {
+    try {
+      const res = await fetch('/api/alerts');
+      if (res.ok) {
+        const data = await res.json();
+        setAlerts(data.alerts || []);
+      }
+    } catch (e) {
+      console.error('Failed to load alerts:', e);
+    }
   }, []);
 
   const loadPortfolios = useCallback(async () => {
@@ -60,7 +80,7 @@ export const usePortfolio = () => {
           const data = await res.json();
           setUser(data.user || null);
           if (data.user) {
-            await loadPortfolios();
+            await Promise.all([loadPortfolios(), loadAlerts()]);
           }
         }
       } catch (e) {
@@ -72,12 +92,30 @@ export const usePortfolio = () => {
     return () => {
       active = false;
     };
-  }, [loadPortfolios]);
+  }, [loadPortfolios, loadAlerts]);
 
   const activePortfolio = useMemo(
     () => portfolios.find((p) => p.id === activeId) || null,
     [portfolios, activeId]
   );
+
+  const checkAlertsNow = useCallback(async () => {
+    if (userRef.current?.role !== 'manager') return;
+    setIsCheckingAlerts(true);
+    try {
+      const res = await fetch('/api/alerts/check', { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.triggeredCount > 0) {
+          await Promise.all([loadPortfolios(), loadAlerts()]);
+        }
+      }
+    } catch (e) {
+      console.error('Failed to check alerts:', e);
+    } finally {
+      setIsCheckingAlerts(false);
+    }
+  }, [loadPortfolios, loadAlerts]);
 
   const refreshPrices = useCallback(async () => {
     const allSymbols = Array.from(
@@ -126,12 +164,24 @@ export const usePortfolio = () => {
       }
 
       setLastUpdated(data.updatedAt || new Date().toISOString());
+
+      // Automatically evaluate any armed targets for logged-in Managers
+      const hasArmedTarget = portfoliosRef.current.some((p) =>
+        p.stocks.some(
+          (s) =>
+            (s.buyTargetPrice && !s.buyAlertSentAt) ||
+            (s.sellTargetPrice && !s.sellAlertSentAt)
+        )
+      );
+      if (userRef.current?.role === 'manager' && hasArmedTarget) {
+        await checkAlertsNow();
+      }
     } catch (e) {
       console.error('Failed to refresh market data:', e);
     } finally {
       setIsRefreshing(false);
     }
-  }, []);
+  }, [checkAlertsNow]);
 
   // Auto-refresh prices & FX when signed in
   useEffect(() => {
@@ -150,7 +200,7 @@ export const usePortfolio = () => {
     const data = await res.json();
     if (!res.ok) return data.error || 'Login failed';
     setUser(data.user);
-    await loadPortfolios();
+    await Promise.all([loadPortfolios(), loadAlerts()]);
     return null;
   };
 
@@ -168,7 +218,7 @@ export const usePortfolio = () => {
     const data = await res.json();
     if (!res.ok) return data.error || 'Registration failed';
     setUser(data.user);
-    await loadPortfolios();
+    await Promise.all([loadPortfolios(), loadAlerts()]);
     return null;
   };
 
@@ -176,6 +226,7 @@ export const usePortfolio = () => {
     await fetch('/api/auth/logout', { method: 'POST' });
     setUser(null);
     setPortfolios([]);
+    setAlerts([]);
     setActiveId(null);
   };
 
@@ -247,7 +298,6 @@ export const usePortfolio = () => {
   const setCurrency = async (currency: string) => {
     if (!activeId) return;
     const upper = currency.toUpperCase();
-    // Optimistic update
     setPortfolios((prev) =>
       prev.map((p) => (p.id === activeId ? { ...p, currency: upper } : p))
     );
@@ -276,6 +326,25 @@ export const usePortfolio = () => {
     }
   };
 
+  const updateStockTargets = async (
+    symbol: string,
+    buyTargetPrice: number | null,
+    sellTargetPrice: number | null,
+    rearm = false
+  ) => {
+    if (!activeId) return;
+    setActionError(null);
+    const res = await fetch(`/api/portfolios/${activeId}/stocks`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ symbol, buyTargetPrice, sellTargetPrice, rearm }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      applyPortfolios(data.portfolios || [], activeId);
+    }
+  };
+
   const removeStock = async (symbol: string) => {
     if (!activeId) return;
     setActionError(null);
@@ -295,6 +364,7 @@ export const usePortfolio = () => {
     register,
     logout,
     portfolios,
+    alerts,
     activePortfolio,
     setActiveId,
     addClient,
@@ -304,11 +374,14 @@ export const usePortfolio = () => {
     removeCapitalCurrency,
     setCurrency,
     addStock,
+    updateStockTargets,
     removeStock,
     refreshPrices,
+    checkAlertsNow,
     rates,
     isLoading,
     isRefreshing,
+    isCheckingAlerts,
     lastUpdated,
     actionError,
   };
